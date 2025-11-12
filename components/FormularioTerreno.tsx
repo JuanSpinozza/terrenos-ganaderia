@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import {
-  View,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Modal,
-  StyleSheet,
-  Alert,
+  View,
 } from 'react-native';
 import uuid from 'react-native-uuid';
-import { Terreno, Coordenada } from '../types/terreno.types';
+import { Coordenada, Terreno } from '../types/terreno.types';
 import { calcularArea, validarCoordenada } from '../utils/geoUtils';
 
 interface Props {
@@ -22,19 +22,28 @@ interface Props {
 export default function FormularioTerreno({ visible, onClose, onGuardar }: Props) {
   const [nombre, setNombre] = useState('');
   const [coordenadas, setCoordenadas] = useState<Coordenada[]>([]);
-  const [latInput, setLatInput] = useState('');
-  const [lngInput, setLngInput] = useState('');
+  const [coordInput, setCoordInput] = useState(''); // Campo único
 
   const resetForm = () => {
     setNombre('');
     setCoordenadas([]);
-    setLatInput('');
-    setLngInput('');
+    setCoordInput('');
   };
 
   const agregarPunto = () => {
+    // Separar por coma y limpiar espacios
+    const partes = coordInput.split(',').map(p => p.trim());
+    
+    if (partes.length !== 2) {
+      Alert.alert('Error', 'Formato incorrecto. Usa: latitud,longitud\nEjemplo: 4.7110,-74.0721');
+      return;
+    }
+
+    const latInput = partes[0];
+    const lngInput = partes[1];
+
     if (!validarCoordenada(latInput, lngInput)) {
-      Alert.alert('Error', 'Coordenadas inválidas');
+      Alert.alert('Error', 'Coordenadas inválidas. Verifica los valores.');
       return;
     }
 
@@ -44,8 +53,7 @@ export default function FormularioTerreno({ visible, onClose, onGuardar }: Props
     };
 
     setCoordenadas([...coordenadas, nuevoPunto]);
-    setLatInput('');
-    setLngInput('');
+    setCoordInput(''); // Limpiar el campo
   };
 
   const eliminarPunto = (index: number) => {
@@ -103,28 +111,19 @@ export default function FormularioTerreno({ visible, onClose, onGuardar }: Props
             Ingresa las esquinas de tu terreno (mínimo 3 puntos)
           </Text>
 
+          {/* CAMPO ÚNICO DE COORDENADAS */}
           <View style={styles.coordInputContainer}>
-            <View style={styles.coordInputGroup}>
-              <Text style={styles.label}>Latitud</Text>
-              <TextInput
-                style={[styles.input, styles.coordInput]}
-                value={latInput}
-                onChangeText={setLatInput}
-                placeholder="-4.12345"
-                keyboardType="numeric"
-              />
-            </View>
-
-            <View style={styles.coordInputGroup}>
-              <Text style={styles.label}>Longitud</Text>
-              <TextInput
-                style={[styles.input, styles.coordInput]}
-                value={lngInput}
-                onChangeText={setLngInput}
-                placeholder="-74.12345"
-                keyboardType="numeric"
-              />
-            </View>
+            <Text style={styles.label}>Coordenadas (Latitud, Longitud)</Text>
+            <TextInput
+              style={[styles.input, styles.coordInputField]}
+              value={coordInput}
+              onChangeText={setCoordInput}
+              placeholder="Ej: 4.7110,-74.0721"
+              keyboardType="numeric"
+            />
+            <Text style={styles.coordExample}>
+              💡 Formato: latitud,longitud (separados por coma)
+            </Text>
           </View>
 
           <TouchableOpacity style={styles.btnAgregar} onPress={agregarPunto}>
@@ -139,7 +138,7 @@ export default function FormularioTerreno({ visible, onClose, onGuardar }: Props
               {coordenadas.map((punto, index) => (
                 <View key={index} style={styles.puntoItem}>
                   <Text style={styles.puntoText}>
-                    {index + 1}. Lat: {punto.lat.toFixed(6)}, Lng: {punto.lng.toFixed(6)}
+                    {index + 1}. {punto.lat.toFixed(6)}, {punto.lng.toFixed(6)}
                   </Text>
                   <TouchableOpacity onPress={() => eliminarPunto(index)}>
                     <Text style={styles.puntoEliminar}>✕</Text>
@@ -231,14 +230,18 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   coordInputContainer: {
-    flexDirection: 'row',
-    gap: 12,
+    marginBottom: 12,
   },
-  coordInputGroup: {
-    flex: 1,
+  coordInputField: {
+    backgroundColor: '#f8f9fa',
+    borderWidth: 2,
+    borderColor: '#3498db',
   },
-  coordInput: {
-    flex: 1,
+  coordExample: {
+    fontSize: 12,
+    color: '#3498db',
+    marginTop: 6,
+    fontStyle: 'italic',
   },
   btnAgregar: {
     backgroundColor: '#3498db',
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#2c3e50',
     flex: 1,
+    fontFamily: 'monospace',
   },
   puntoEliminar: {
     fontSize: 20,
